@@ -298,7 +298,7 @@ namespace extgen.Emitters.Gml
                 fn.Call("buffer_seek", bufferName, "buffer_seek_start", "_offset").Line(";");
 
                 fn.Line();
-                fn.Assign("_inst", $"new {s.Name}()");
+                fn.Assign("_inst", $"new {s.Name}()", VariableScope.Local);
 
                 fn.With("_inst", withBody =>
                 {
