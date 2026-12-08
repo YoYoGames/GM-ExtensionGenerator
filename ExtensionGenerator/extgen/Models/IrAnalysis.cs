@@ -33,6 +33,11 @@ namespace extgen.Models
                 if (p.Type.IsNullable())
                     return false;
 
+                // A file_path is resolved in the GML wrapper, and only a buffer-protocol function has one: a direct
+                // function is called straight from GML, with nowhere to resolve it
+                if (p.FilePath is not null)
+                    return false;
+
                 if (p.Type.IsStringScalar())
                 {
                     hasString = true;

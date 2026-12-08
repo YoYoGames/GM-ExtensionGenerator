@@ -106,6 +106,15 @@ namespace extgen.App
                 return 6;
             }
 
+            // gml_default is opt-in, and gml_default and file_path are limited to some targets
+            var gmlAttributeErrors = GmlAttributeValidator.Validate(compilation, rc);
+            if (gmlAttributeErrors.Count > 0)
+            {
+                foreach (var e in gmlAttributeErrors)
+                    Console.Error.WriteLine(e);
+                return 7;
+            }
+
             // Build emitters for each enabled target (GML, Android, iOS, etc.)
             var emitters = EmitterBuilder.Build(rc);
 

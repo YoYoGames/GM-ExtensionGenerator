@@ -219,11 +219,31 @@ namespace extgen.Parsing.Gmidl
             if (gmlDefault is not null && type is not IrType.Nullable && !param.Data.Optional)
                 throw new InvalidOperationException($"gml_default on '{param.Name}': only an optional parameter can have one");
 
+            // file_path: a string parameter that's a path the native side reads ([file_path=read]) or writes
+            // ([file_path=write]). A bare [file_path] reads as "true"
+            IrFilePath? filePath = null;
+            var filePathValue = param.Attributes.GetAsString("file_path")?.Trim();
+            if (filePathValue is not null || param.Attributes.Enabled("file_path"))
+            {
+                filePath = filePathValue switch
+                {
+                    "read" => IrFilePath.Read,
+                    "write" => IrFilePath.Write,
+                    _ => throw new InvalidOperationException(
+                        $"file_path on '{param.Name}': expected read or write, got '{filePathValue}'"),
+                };
+                var isString = type is IrType.Builtin { Kind: BuiltinKind.String }
+                    || type is IrType.Nullable { Underlying: IrType.Builtin { Kind: BuiltinKind.String } };
+                if (!isString)
+                    throw new InvalidOperationException($"file_path on '{param.Name}': only a string parameter can have one");
+            }
+
             return new IrParameter(
                 param.Name,
                 type,
                 param.Data.Optional,
-                string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim());
+                string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim(),
+                filePath);
         }
 
         private IrType ParseType(GMIDLType gmidlType, GMIDLAttributes attributes)
