@@ -16,8 +16,13 @@ namespace extgen.Models
     /// The name of a GML function the generated wrapper passes this argument through, after any gml_default and before
     /// it's encoded (the <c>gml_transform</c> attribute): <c>arg = fn(arg)</c>. It must return a value of the parameter's
     /// type, and must accept <c>undefined</c> for an optional parameter. For hand-written GML that adjusts an argument,
-    /// such as resolving a relative file path. Null when there's none.
+    /// such as resolving a relative file path. Only on a string parameter. Null when there's none.
     /// </param>
+    /// <remarks>
+    /// GmlDefault and GmlTransform are GameMaker-only: only the GML wrapper emitter honours them, and a generator that
+    /// doesn't call through the GML wrapper must not accept them. They need <c>gamemaker.wrappers.allowGmlAttributes</c>,
+    /// and <see cref="extgen.Planning.GmlAttributeValidator"/> rejects them with Android, iOS and tvOS targets.
+    /// </remarks>
     public sealed record IrParameter(string Name, IrType Type, bool IsOptional, string? GmlDefault = null, string? GmlTransform = null)
     {
         /// <summary>
