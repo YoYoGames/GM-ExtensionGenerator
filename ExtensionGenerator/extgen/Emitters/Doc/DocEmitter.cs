@@ -168,9 +168,9 @@ namespace extgen.Emitters.Doc
 
             if (t is IrType.Array a)
             {
-                return a.FixedLength is int n
-                    ? $"Array[{JsDocType(a.Element)}]/*len:{n}*/"
-                    : $"Array[{JsDocType(a.Element)}]";
+                // A fixed length isn't written into the type: gm-ext updateDocs rejects any text after the closing
+                // bracket (for example "Array[Real]/*len:10*/"), so the docs couldn't be built
+                return $"Array[{JsDocType(a.Element)}]";
             }
 
             if (t is IrType.Named named)
