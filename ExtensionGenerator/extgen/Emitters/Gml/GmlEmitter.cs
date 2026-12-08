@@ -169,8 +169,8 @@ namespace extgen.Emitters.Gml
             w.Line("    if (string_length(_path) == 0) return false;");
             w.Line("    var _first = string_char_at(_path, 1);");
             w.Line("    if (_first == \"/\" || _first == \"\\\\\") return true;");
-            w.Line("    // A Windows drive, such as \"C:\\\" or \"C:/\"");
-            w.Line("    return string_length(_path) >= 2 && string_char_at(_path, 2) == \":\";");
+            w.Line("    // A Windows drive, such as \"C:\\\" or \"C:/\". Only on Windows: elsewhere \"a:b\" is a relative name");
+            w.Line("    return os_type == os_windows && string_length(_path) >= 2 && string_char_at(_path, 2) == \":\";");
             w.Line("}");
             w.Line();
             w.Line("/// @ignore");
