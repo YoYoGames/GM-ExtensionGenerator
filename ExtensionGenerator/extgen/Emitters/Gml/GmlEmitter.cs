@@ -141,12 +141,55 @@ namespace extgen.Emitters.Gml
                 });
             }
 
+            if (c.GetAllFunctions((_, fn) => fn).Any(fn => fn.Parameters.Any(p => p.FilePath is not null)))
+                EmitFilePathResolvers(c.Name, w);
+
             w.Line("/// @ignore");
             w.Function($"__{c.Name}_is_available", [], funcBody =>
             {
                 funcBody.Assign("__available__", $"extension_exists(\"{c.Name}\")", VariableScope.Static);
                 funcBody.Return("__available__");
             });
+        }
+
+        private static string FilePathResolver(string extName, IrFilePath kind) =>
+            kind == IrFilePath.Read ? $"__{extName}_resolve_read_path" : $"__{extName}_resolve_write_path";
+
+        /// <summary>
+        /// Emits the functions that resolve <c>file_path</c> arguments. A relative path is resolved the way GameMaker's
+        /// file functions do it: a file to read is looked for in the save area, then in the bundle (the included files),
+        /// and a file to write goes in the save area. An absolute path, a relative path to read that's in neither place,
+        /// and anything that isn't a non-empty string are passed on unchanged.
+        /// </summary>
+        private static void EmitFilePathResolvers(string extName, GmlWriter w)
+        {
+            w.Line("/// @ignore");
+            w.Line($"function __{extName}_path_is_absolute(_path)");
+            w.Line("{");
+            w.Line("    if (string_length(_path) == 0) return false;");
+            w.Line("    var _first = string_char_at(_path, 1);");
+            w.Line("    if (_first == \"/\" || _first == \"\\\\\") return true;");
+            w.Line("    // A Windows drive, such as \"C:\\\" or \"C:/\"");
+            w.Line("    return string_length(_path) >= 2 && string_char_at(_path, 2) == \":\";");
+            w.Line("}");
+            w.Line();
+            w.Line("/// @ignore");
+            w.Line($"function {FilePathResolver(extName, IrFilePath.Read)}(_path)");
+            w.Line("{");
+            w.Line($"    if (!is_string(_path) || _path == \"\" || __{extName}_path_is_absolute(_path)) return _path;");
+            w.Line("    var _save = game_save_id + _path;");
+            w.Line("    if (file_exists(_save) || directory_exists(_save)) return _save;");
+            w.Line("    var _bundle = working_directory + _path;");
+            w.Line("    if (file_exists(_bundle) || directory_exists(_bundle)) return _bundle;");
+            w.Line("    return _path;");
+            w.Line("}");
+            w.Line();
+            w.Line("/// @ignore");
+            w.Line($"function {FilePathResolver(extName, IrFilePath.Write)}(_path)");
+            w.Line("{");
+            w.Line($"    if (!is_string(_path) || _path == \"\" || __{extName}_path_is_absolute(_path)) return _path;");
+            w.Line("    return game_save_id + _path;");
+            w.Line("}");
         }
 
         /// <summary>
@@ -369,10 +412,10 @@ namespace extgen.Emitters.Gml
             if (fn.Parameters.Any(p => p.GmlDefault is not null))
                 body.Line();
 
-            // gml_transform: pass the argument through hand-written GML, after its default and before it's encoded
-            foreach (var p in fn.Parameters.Where(p => p.GmlTransform is not null))
-                body.Line($"{p.Name} = {p.GmlTransform}({p.Name});");
-            if (fn.Parameters.Any(p => p.GmlTransform is not null))
+            // file_path: resolve a relative path, after its default and before it's encoded
+            foreach (var p in fn.Parameters.Where(p => p.FilePath is not null))
+                body.Line($"{p.Name} = {FilePathResolver(ctx.ExtName, p.FilePath!.Value)}({p.Name});");
+            if (fn.Parameters.Any(p => p.FilePath is not null))
                 body.Line();
 
             if (needArgsBuf)

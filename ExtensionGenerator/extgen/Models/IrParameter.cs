@@ -12,18 +12,18 @@ namespace extgen.Models
     /// default is already applied when a later one is computed. The spec's backtick value can't contain spaces. Null when the native
     /// side's own default applies.
     /// </param>
-    /// <param name="GmlTransform">
-    /// The name of a GML function the generated wrapper passes this argument through, after any gml_default and before
-    /// it's encoded (the <c>gml_transform</c> attribute): <c>arg = fn(arg)</c>. It must return a value of the parameter's
-    /// type, and must accept <c>undefined</c> for an optional parameter. For hand-written GML that adjusts an argument,
-    /// such as resolving a relative file path. Only on a string parameter. Null when there's none.
+    /// <param name="FilePath">
+    /// For a string parameter that's a path on disk (the <c>file_path</c> attribute): whether the native side reads
+    /// the file or folder, or writes the file. A generator resolves a relative path the way GameMaker's own file
+    /// functions do before passing it on. Null for any other parameter.
     /// </param>
     /// <remarks>
-    /// GmlDefault and GmlTransform are GameMaker-only: only the GML wrapper emitter honours them, and a generator that
-    /// doesn't call through the GML wrapper must not accept them. They need <c>gamemaker.wrappers.allowGmlAttributes</c>,
-    /// and <see cref="extgen.Planning.GmlAttributeValidator"/> rejects them with Android, iOS and tvOS targets.
+    /// GmlDefault is GameMaker-only: only the GML wrapper emitter honours it, and a generator that doesn't call through
+    /// the GML wrapper must not accept it. It needs <c>gamemaker.wrappers.allowGmlAttributes</c>. FilePath is a meaning,
+    /// not GML, so each generator implements it its own way, or rejects it. See
+    /// <see cref="extgen.Planning.GmlAttributeValidator"/>.
     /// </remarks>
-    public sealed record IrParameter(string Name, IrType Type, bool IsOptional, string? GmlDefault = null, string? GmlTransform = null)
+    public sealed record IrParameter(string Name, IrType Type, bool IsOptional, string? GmlDefault = null, IrFilePath? FilePath = null)
     {
         /// <summary>
         /// Creates a "self" parameter with the specified type.
@@ -33,4 +33,12 @@ namespace extgen.Models
         public static IrParameter Self(IrType Type) => new("self", Type, false);
     }
 
+    /// <summary>What the native side does with a <c>file_path</c> parameter.</summary>
+    public enum IrFilePath
+    {
+        /// <summary>Reads a file or folder: a relative path is looked for in the save area, then the bundle.</summary>
+        Read,
+        /// <summary>Writes a file: a relative path goes in the save area.</summary>
+        Write,
+    }
 }

@@ -15,7 +15,6 @@ namespace extgen.Parsing.Gmidl
         private readonly GMIDLDatabase _db = db;
 
         private static readonly Regex _matchCollection = MatchCollection();
-        private static readonly Regex _matchGmlIdentifier = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
         private static readonly Regex _matchOptional = MatchOptional();
 
         // Instance state (no statics; safer and deterministic)
@@ -220,22 +219,31 @@ namespace extgen.Parsing.Gmidl
             if (gmlDefault is not null && type is not IrType.Nullable && !param.Data.Optional)
                 throw new InvalidOperationException($"gml_default on '{param.Name}': only an optional parameter can have one");
 
-            // gml_transform: a GML function the wrapper passes the argument through before encoding it, e.g.
-            // [gml_transform=__ext_resolve_path]. The function is hand-written GML in the extension's project
-            var gmlTransform = param.Attributes.GetAsString("gml_transform")?.Trim();
-            // The value is written into the wrapper as a call, so it must be a plain GML function name. A bare
-            // [gml_transform] reads as "true"
-            if ((gmlTransform is null && param.Attributes.Enabled("gml_transform"))
-                || (gmlTransform is not null && (!_matchGmlIdentifier.IsMatch(gmlTransform) || gmlTransform is "true" or "false")))
-                throw new InvalidOperationException(
-                    $"gml_transform on '{param.Name}': expected the name of a GML function, got '{gmlTransform}'");
+            // file_path: a string parameter that's a path the native side reads ([file_path=read]) or writes
+            // ([file_path=write]). A bare [file_path] reads as "true"
+            IrFilePath? filePath = null;
+            var filePathValue = param.Attributes.GetAsString("file_path")?.Trim();
+            if (filePathValue is not null || param.Attributes.Enabled("file_path"))
+            {
+                filePath = filePathValue switch
+                {
+                    "read" => IrFilePath.Read,
+                    "write" => IrFilePath.Write,
+                    _ => throw new InvalidOperationException(
+                        $"file_path on '{param.Name}': expected read or write, got '{filePathValue}'"),
+                };
+                var isString = type is IrType.Builtin { Kind: BuiltinKind.String }
+                    || type is IrType.Nullable { Underlying: IrType.Builtin { Kind: BuiltinKind.String } };
+                if (!isString)
+                    throw new InvalidOperationException($"file_path on '{param.Name}': only a string parameter can have one");
+            }
 
             return new IrParameter(
                 param.Name,
                 type,
                 param.Data.Optional,
                 string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim(),
-                gmlTransform);
+                filePath);
         }
 
         private IrType ParseType(GMIDLType gmidlType, GMIDLAttributes attributes)

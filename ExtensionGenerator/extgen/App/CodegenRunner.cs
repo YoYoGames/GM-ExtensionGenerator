@@ -106,7 +106,7 @@ namespace extgen.App
                 return 6;
             }
 
-            // gml_default and gml_transform are opt-in and limited to some targets and types
+            // gml_default is opt-in, and gml_default and file_path are limited to some targets
             var gmlAttributeErrors = GmlAttributeValidator.Validate(compilation, rc);
             if (gmlAttributeErrors.Count > 0)
             {
