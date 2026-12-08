@@ -15,6 +15,7 @@ namespace extgen.Parsing.Gmidl
         private readonly GMIDLDatabase _db = db;
 
         private static readonly Regex _matchCollection = MatchCollection();
+        private static readonly Regex _matchGmlIdentifier = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
         private static readonly Regex _matchOptional = MatchOptional();
 
         // Instance state (no statics; safer and deterministic)
@@ -221,14 +222,20 @@ namespace extgen.Parsing.Gmidl
 
             // gml_transform: a GML function the wrapper passes the argument through before encoding it, e.g.
             // [gml_transform=__ext_resolve_path]. The function is hand-written GML in the extension's project
-            var gmlTransform = param.Attributes.GetAsString("gml_transform");
+            var gmlTransform = param.Attributes.GetAsString("gml_transform")?.Trim();
+            // The value is written into the wrapper as a call, so it must be a plain GML function name. A bare
+            // [gml_transform] reads as "true"
+            if ((gmlTransform is null && param.Attributes.Enabled("gml_transform"))
+                || (gmlTransform is not null && (!_matchGmlIdentifier.IsMatch(gmlTransform) || gmlTransform is "true" or "false")))
+                throw new InvalidOperationException(
+                    $"gml_transform on '{param.Name}': expected the name of a GML function, got '{gmlTransform}'");
 
             return new IrParameter(
                 param.Name,
                 type,
                 param.Data.Optional,
                 string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim(),
-                string.IsNullOrWhiteSpace(gmlTransform) ? null : gmlTransform.Trim());
+                gmlTransform);
         }
 
         private IrType ParseType(GMIDLType gmidlType, GMIDLAttributes attributes)
