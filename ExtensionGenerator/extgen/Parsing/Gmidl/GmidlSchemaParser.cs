@@ -219,11 +219,16 @@ namespace extgen.Parsing.Gmidl
             if (gmlDefault is not null && type is not IrType.Nullable && !param.Data.Optional)
                 throw new InvalidOperationException($"gml_default on '{param.Name}': only an optional parameter can have one");
 
+            // gml_transform: a GML function the wrapper passes the argument through before encoding it, e.g.
+            // [gml_transform=__ext_resolve_path]. The function is hand-written GML in the extension's project
+            var gmlTransform = param.Attributes.GetAsString("gml_transform");
+
             return new IrParameter(
                 param.Name,
                 type,
                 param.Data.Optional,
-                string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim());
+                string.IsNullOrWhiteSpace(gmlDefault) ? null : gmlDefault.Trim(),
+                string.IsNullOrWhiteSpace(gmlTransform) ? null : gmlTransform.Trim());
         }
 
         private IrType ParseType(GMIDLType gmidlType, GMIDLAttributes attributes)

@@ -369,6 +369,12 @@ namespace extgen.Emitters.Gml
             if (fn.Parameters.Any(p => p.GmlDefault is not null))
                 body.Line();
 
+            // gml_transform: pass the argument through hand-written GML, after its default and before it's encoded
+            foreach (var p in fn.Parameters.Where(p => p.GmlTransform is not null))
+                body.Line($"{p.Name} = {p.GmlTransform}({p.Name});");
+            if (fn.Parameters.Any(p => p.GmlTransform is not null))
+                body.Line();
+
             if (needArgsBuf)
             {
                 body.Assign(InternalArgBuffer, expr => expr.Call(ExtCoreArgsBuffer, []), VariableScope.Local).Line();

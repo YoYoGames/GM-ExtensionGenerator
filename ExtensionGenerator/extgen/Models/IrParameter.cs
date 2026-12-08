@@ -12,7 +12,13 @@ namespace extgen.Models
     /// default is already applied when a later one is computed. The spec's backtick value can't contain spaces. Null when the native
     /// side's own default applies.
     /// </param>
-    public sealed record IrParameter(string Name, IrType Type, bool IsOptional, string? GmlDefault = null)
+    /// <param name="GmlTransform">
+    /// The name of a GML function the generated wrapper passes this argument through, after any gml_default and before
+    /// it's encoded (the <c>gml_transform</c> attribute): <c>arg = fn(arg)</c>. It must return a value of the parameter's
+    /// type, and must accept <c>undefined</c> for an optional parameter. For hand-written GML that adjusts an argument,
+    /// such as resolving a relative file path. Null when there's none.
+    /// </param>
+    public sealed record IrParameter(string Name, IrType Type, bool IsOptional, string? GmlDefault = null, string? GmlTransform = null)
     {
         /// <summary>
         /// Creates a "self" parameter with the specified type.
