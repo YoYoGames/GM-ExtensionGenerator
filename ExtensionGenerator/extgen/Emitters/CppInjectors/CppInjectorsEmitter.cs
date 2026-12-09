@@ -46,11 +46,16 @@ namespace extgen.Emitters.CppInjectors
             // ExtensionFiles_AllowPath is exported by GMRT (libs/framework/dynamiclibs/RunnerInterface),
             // and GMRT's stub prelude declares it and defines GMRT_HAS_EXTENSION_FILES_ALLOW_PATH. On a
             // GMRT without it the injection passes null, so the extension still links and the
-            // whitelist calls do nothing.
+            // whitelist calls do nothing. The file lookups (ExtensionFiles_BundleFileExists and the
+            // others) work the same way, with GMRT_HAS_EXTENSION_FILES_LOOKUP.
             w.Struct("GMRTRunnerInterface", structBody => {
                 // Same field order as gm::details::GMRTRunnerInterface in GMExtUtils.h.
                 structBody.Line("const char* (*ExtOptGetString)(const char* _ext, const char* _opt);");
                 structBody.Line("void (*AllowPath)(const char* _path, bool _isDirectory, bool _allowWrite);");
+                structBody.Line("bool (*BundleFileExists)(const char* _pszFileName);");
+                structBody.Line("bool (*BundleFileName)(char* _name, int _size, const char* _pszFileName);");
+                structBody.Line("bool (*SaveFileExists)(const char* _pszFileName);");
+                structBody.Line("bool (*SaveFileName)(char* _name, int _size, const char* _pszFileName);");
             });
 
             var filename = settings.ExtensionFileName ?? $"{name}.ext";
@@ -64,6 +69,17 @@ namespace extgen.Emitters.CppInjectors
                     ri.AllowPath = &ExtensionFiles_AllowPath;
                     #else
                     ri.AllowPath = nullptr;
+                    #endif
+                    #if defined(GMRT_HAS_EXTENSION_FILES_LOOKUP)
+                    ri.BundleFileExists = &ExtensionFiles_BundleFileExists;
+                    ri.BundleFileName = &ExtensionFiles_BundleFileName;
+                    ri.SaveFileExists = &ExtensionFiles_SaveFileExists;
+                    ri.SaveFileName = &ExtensionFiles_SaveFileName;
+                    #else
+                    ri.BundleFileExists = nullptr;
+                    ri.BundleFileName = nullptr;
+                    ri.SaveFileExists = nullptr;
+                    ri.SaveFileName = nullptr;
                     #endif
 
                     """);

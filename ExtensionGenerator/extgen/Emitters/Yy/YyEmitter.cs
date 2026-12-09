@@ -152,6 +152,9 @@ namespace extgen.Emitters.Yy
             if (usesBuffer)
                 yield return YyExtFunction.MakeQueueBuffer(ctx, comp.Name).ToJsonObject();
 
+            if (comp.HasFilePathParameter())
+                yield return YyExtFunction.MakeResolvePath(ctx, comp.Name).ToJsonObject();
+
             yield break;
         }
 
@@ -397,6 +400,29 @@ namespace extgen.Emitters.Yy
                 }),
                 Hidden = true,
                 ReturnType = 2
+            };
+        }
+
+        /// <summary>
+        /// The native lookup the <c>file_path</c> resolvers try first: <c>(path, mode)</c>, mode 0 to
+        /// read and 1 to write, returning the runner's full path or "" when it has none.
+        /// </summary>
+        public static YyExtFunction MakeResolvePath(YyEmitterContext ctx, string extensionName)
+        {
+            return new YyExtFunction
+            {
+                InternalName = $"__{extensionName}_resolve_path",
+                ExternalName = $"{ctx.Runtime.NativePrefix}{extensionName}_resolve_path",
+                ArgCount = 2,
+                Args = [1, 2],
+                Documentation = string.Join(Environment.NewLine, new[]
+                {
+                    "@param {String} _path",
+                    "@param {Real} _mode",
+                    "@returns {String}"
+                }),
+                Hidden = true,
+                ReturnType = 1
             };
         }
 

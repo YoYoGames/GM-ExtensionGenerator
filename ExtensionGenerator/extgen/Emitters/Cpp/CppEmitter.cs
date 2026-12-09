@@ -91,6 +91,15 @@ namespace extgen.Emitters.Cpp
                 w.Line();
             }
 
+            if (c.HasFilePathParameter())
+            {
+                w.Line($$"""
+                // Internal function the file_path resolvers call first: the runner's lookup for a relative path
+                GMEXPORT const char* {{ctx.Runtime.NativePrefix}}{{c.Name}}_resolve_path(const char* path, double mode);
+                """);
+                w.Line();
+            }
+
             // 1. internal code gen signatures
             var allFunctions = c.GetAllFunctions(IrFunctionUtil.PatchStructMethod);
             foreach (var fn in allFunctions)
@@ -145,6 +154,21 @@ namespace extgen.Emitters.Cpp
                     {{ctx.Runtime.BufferQueueField}}.push(__buff);
                 
                     return 1.0;
+                }
+                """);
+                w.Line();
+            }
+
+            if (c.HasFilePathParameter())
+            {
+                w.Line($$"""
+                // Internal function the file_path resolvers call first: the full path the runner uses for a relative
+                // path, to read it (mode 0) or write it (mode 1), or "" when the runner can't look it up
+                GMEXPORT const char* {{ctx.Runtime.NativePrefix}}{{c.Name}}_resolve_path(const char* path, double mode)
+                {
+                    static std::string __resolved;
+                    __resolved = mode == 0 ? gm::files::ResolveReadPath(path) : gm::files::ResolveWritePath(path);
+                    return __resolved.c_str();
                 }
                 """);
                 w.Line();

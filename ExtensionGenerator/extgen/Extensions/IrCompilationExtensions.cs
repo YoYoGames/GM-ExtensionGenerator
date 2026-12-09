@@ -16,6 +16,13 @@ namespace extgen.Extensions
             return allFields.Any(f => f.Type.ContainsBuiltin(BuiltinKind.Function)) || allFunctions.Any(f => f.Parameters.Any(p => p.Type.ContainsBuiltin(BuiltinKind.Function)));
         }
 
+        /// <summary>
+        /// Whether any parameter has the <c>file_path</c> attribute, so the extension gets the path
+        /// resolvers and the native lookup they try first.
+        /// </summary>
+        public static bool HasFilePathParameter(this IrCompilation c)
+            => c.GetAllFunctions((s, f) => f).Any(f => f.Parameters.Any(p => p.FilePath is not null));
+
         public static bool HasBufferType(this IrCompilation c)
         {
             // 1. Flatten all fields (from all structs)
