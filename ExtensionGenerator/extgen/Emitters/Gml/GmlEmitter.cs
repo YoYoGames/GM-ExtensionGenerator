@@ -2,6 +2,7 @@
 using codegencore.Writers.JSDoc;
 using codegencore.Writers.Lang;
 using extgen.Emitters.Doc;
+using extgen.Extensions;
 using extgen.Models;
 using extgen.Models.Utils;
 using extgen.Utils;
@@ -141,7 +142,7 @@ namespace extgen.Emitters.Gml
                 });
             }
 
-            if (c.GetAllFunctions((_, fn) => fn).Any(fn => fn.Parameters.Any(p => p.FilePath is not null)))
+            if (c.HasFilePathParameter())
                 EmitFilePathResolvers(c.Name, w);
 
             w.Line("/// @ignore");
@@ -177,6 +178,9 @@ namespace extgen.Emitters.Gml
             w.Line($"function {FilePathResolver(extName, IrFilePath.Read)}(_path)");
             w.Line("{");
             w.Line($"    if (!is_string(_path) || _path == \"\" || __{extName}_path_is_absolute(_path)) return _path;");
+            w.Line("    // The runner's own lookup, where it gives extensions one; it finds files, not folders");
+            w.Line($"    var _native = __{extName}_resolve_path(_path, 0);");
+            w.Line("    if (_native != \"\") return _native;");
             w.Line("    var _save = game_save_id + _path;");
             w.Line("    if (file_exists(_save) || directory_exists(_save)) return _save;");
             w.Line("    var _bundle = working_directory + _path;");
@@ -188,6 +192,8 @@ namespace extgen.Emitters.Gml
             w.Line($"function {FilePathResolver(extName, IrFilePath.Write)}(_path)");
             w.Line("{");
             w.Line($"    if (!is_string(_path) || _path == \"\" || __{extName}_path_is_absolute(_path)) return _path;");
+            w.Line($"    var _native = __{extName}_resolve_path(_path, 1);");
+            w.Line("    if (_native != \"\") return _native;");
             w.Line("    return game_save_id + _path;");
             w.Line("}");
         }
