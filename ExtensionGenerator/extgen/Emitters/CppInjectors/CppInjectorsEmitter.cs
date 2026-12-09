@@ -47,7 +47,8 @@ namespace extgen.Emitters.CppInjectors
             // and GMRT's stub prelude declares it and defines GMRT_HAS_EXTENSION_FILES_ALLOW_PATH. On a
             // GMRT without it the injection passes null, so the extension still links and the
             // whitelist calls do nothing. The file lookups (ExtensionFiles_BundleFileExists and the
-            // others) work the same way, with GMRT_HAS_EXTENSION_FILES_LOOKUP.
+            // others) work the same way, with GMRT_HAS_EXTENSION_FILES_LOOKUP, and so does
+            // Runner_IsRunningFromIDE, with GMRT_HAS_EXTENSION_IDE_RUN.
             w.Struct("GMRTRunnerInterface", structBody => {
                 // Same field order as gm::details::GMRTRunnerInterface in GMExtUtils.h.
                 structBody.Line("const char* (*ExtOptGetString)(const char* _ext, const char* _opt);");
@@ -56,6 +57,7 @@ namespace extgen.Emitters.CppInjectors
                 structBody.Line("bool (*BundleFileName)(char* _name, int _size, const char* _pszFileName);");
                 structBody.Line("bool (*SaveFileExists)(const char* _pszFileName);");
                 structBody.Line("bool (*SaveFileName)(char* _name, int _size, const char* _pszFileName);");
+                structBody.Line("bool (*IsRunningFromIDE)();");
             });
 
             var filename = settings.ExtensionFileName ?? $"{name}.ext";
@@ -80,6 +82,11 @@ namespace extgen.Emitters.CppInjectors
                     ri.BundleFileName = nullptr;
                     ri.SaveFileExists = nullptr;
                     ri.SaveFileName = nullptr;
+                    #endif
+                    #if defined(GMRT_HAS_EXTENSION_IDE_RUN)
+                    ri.IsRunningFromIDE = &Runner_IsRunningFromIDE;
+                    #else
+                    ri.IsRunningFromIDE = nullptr;
                     #endif
 
                     """);
