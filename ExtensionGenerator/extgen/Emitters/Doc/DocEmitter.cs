@@ -54,13 +54,13 @@ namespace extgen.Emitters.Doc
                 {
                     spec.Tag("function_partial", f.Name);
 
-                    foreach (var p in f.Parameters)
+                    foreach (var (p, i) in f.Parameters.Select((p, i) => (p, i)))
                     {
                         spec.Param(new(
                             p.Name,
                             JsDocType(p.Type),
                             Description: null,
-                            Optional: IsNullable(p.Type)));
+                            Optional: IrParameter.CanOmit(f.Parameters, i)));
                     }
 
                     if (!IsVoid(f.ReturnType))
