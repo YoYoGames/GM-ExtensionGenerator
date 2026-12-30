@@ -31,6 +31,17 @@ namespace extgen.Models
         /// <param name="Type">The type of the self parameter.</param>
         /// <returns>A new IrParameter representing a self parameter.</returns>
         public static IrParameter Self(IrType Type) => new("self", Type, false);
+
+        /// <summary>
+        /// Whether a caller can leave out the parameter at <paramref name="index"/>, for the <c>[name]</c> form in doc
+        /// comments. An optional (nullable) one can be. So can an untyped one after an optional one: it takes
+        /// <c>undefined</c> as a value, and GML can only leave out the arguments at the end of a call, so leaving out the
+        /// optional one leaves it out too. An untyped one on its own is still documented as required.
+        /// </summary>
+        public static bool CanOmit(IReadOnlyList<IrParameter> parameters, int index) =>
+            parameters[index].Type is IrType.Nullable
+            || (parameters[index].Type is IrType.Builtin { Kind: BuiltinKind.Any }
+                && parameters.Take(index).Any(p => p.Type is IrType.Nullable));
     }
 
     /// <summary>What the native side does with a <c>file_path</c> parameter.</summary>

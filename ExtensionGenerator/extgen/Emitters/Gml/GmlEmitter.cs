@@ -272,8 +272,8 @@ namespace extgen.Emitters.Gml
                     var patchedFunc = fn with { Parameters = [.. fn.Parameters.Select(p => p with { Name = $"_{p.Name}" })] };
                     body.JsDoc(builder =>
                     {
-                        foreach (var p in patchedFunc.Parameters)
-                            builder.Param(new ParamDoc(p.Name, JsDocType(p.Type)));
+                        foreach (var (p, i) in patchedFunc.Parameters.Select((p, i) => (p, i)))
+                            builder.Param(new ParamDoc(p.Name, JsDocType(p.Type), Optional: IrParameter.CanOmit(patchedFunc.Parameters, i)));
 
                         if (!patchedFunc.ReturnType.IsVoid())
                             builder.Returns(JsDocType(fn.ReturnType));
@@ -375,8 +375,8 @@ namespace extgen.Emitters.Gml
             fn = fn with { Parameters = [.. fn.Parameters.Select(p => p with { Name = $"_{p.Name}" })] };
             w.JsDoc(builder =>
             {
-                foreach (var p in fn.Parameters)
-                    builder.Param(new ParamDoc(p.Name, JsDocType(p.Type)));
+                foreach (var (p, i) in fn.Parameters.Select((p, i) => (p, i)))
+                    builder.Param(new ParamDoc(p.Name, JsDocType(p.Type), Optional: IrParameter.CanOmit(fn.Parameters, i)));
 
                 if (!fn.ReturnType.IsVoid())
                     builder.Returns(JsDocType(fn.ReturnType));
